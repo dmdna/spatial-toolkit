@@ -50,8 +50,8 @@ namespace SpatialToolkit
                 if (Selection?.kind == ToolkitItemKind.Furniture) RenderItem(Selection);
             }
             float delta = Vector3.Dot(DimensionCursor(state.Ray) - dimensionStart, dimensionRight);
-            float min = dimensionKey == "gap" || dimensionKey == "inset" ? 0 : 0.05f;
-            float max = dimensionKey == "gap" ? 1 : dimensionKey == "inset" ? FrameDimensions.y : dimensionKey.StartsWith("frame") ? 3 : dimensionKey == "height" ? 5 : 10;
+            float min = dimensionKey == "reach" ? 0.2f : dimensionKey == "gap" || dimensionKey == "inset" ? 0 : 0.05f;
+            float max = dimensionKey == "reach" ? 12 : dimensionKey == "gap" ? 1 : dimensionKey == "inset" ? FrameDimensions.y : dimensionKey.StartsWith("frame") ? 3 : dimensionKey == "height" ? 5 : 10;
             // A 10 cm cursor movement adjusts 2 cm, in millimeter increments; no placement snap.
             float value = Mathf.Clamp(Mathf.Round((dimensionValue + delta * 0.2f) * 1000) / 1000, min, max);
             if (Mathf.Abs(value - GetDimension(dimensionKey)) >= 0.0005f && SetDimension(dimensionKey, value))
@@ -73,9 +73,10 @@ namespace SpatialToolkit
         void CancelDimensionDrag()
         {
             if (dimensionKey == null) return;
+            if (dimensionKey == "reach") reach = dimensionValue;
             Session = JsonUtility.FromJson<ToolkitSession>(dimensionBefore);
             Preferences = JsonUtility.FromJson<ToolkitPreferences>(dimensionPreferences);
-            dimensionKey = null; RenderAll(); if (palette) palette.Rebuild();
+            dimensionKey = null; dimensionDragging = false; RenderAll(); if (palette) palette.Rebuild();
         }
     }
 }

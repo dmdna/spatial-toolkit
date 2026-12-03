@@ -4,12 +4,13 @@
 
 Spatial Toolkit is a mixed reality workbench for measuring and planning changes to a physical room. It overlays measurement paths, furniture-sized boxes, picture layouts, and level guides on PICO video passthrough, using the scanned room mesh for surface placement and collision checks.
 
-The app targets **PICO OS 6 / Project Swan** through Unity's native PICO XR runtime on Android. The current build is **1.0.1 (Android version code 16)**, built with **PICO Unity XR SDK 6.2.0**. It is developed with **Unity 6000.3.11f1**. The project uses `picoxr` mode; Spatial Adapter is also installed, but this app runs in PICO XR mode.
+The app targets **PICO OS 6 / Project Swan** through Unity's native PICO XR runtime on Android. The current build is **1.1.3 (Android version code 20)**, built with **PICO Unity XR SDK 6.2.0**. It is developed with **Unity 6000.3.11f1**. The project uses `picoxr` mode; Spatial Adapter is also installed, but this app runs in PICO XR mode.
 
 Created by **Diego Medina Molina and the PICO Vibe Lab**.
 
 ## Features
 
+- **Guided tutorial:** Follow 23 illustrated and text-based steps through controls, measurement tools, room storage, and settings. The tutorial opens on first use and can be replayed from Controls.
 - **Smart Measure:** Place connected measurement nodes on scanned surfaces, read segment lengths, and close planar outlines to calculate area. Supports concave outlines, node editing, and metric or imperial units. Invalid or nonplanar areas are rejected.
 - **Fit Check:** Enter exact furniture width, height, and depth, then place, rotate, drag, or resize a translucent box in the room. The selected main hand owns the placement preview, even while the off-hand holds and drags a dimension beyond the menu. Its thumbstick rotates the preview smoothly before placement; the placed box keeps that exact orientation. Collision checks reject overlapping placements and resizes; blocked drag previews turn red.
 - **Picture Hanging:** Preview and place groups of one to eight equal-sized frames with exact dimensions, spacing, and hanger inset. Frame outlines and individual nail crosshairs update as values change.
@@ -35,9 +36,11 @@ Measurements depend on room scanning and tracking quality. Physical measurement 
 3. Press Play for the simulated desktop room, or select **PICO > Project > Build Release APK** for a release or **Build Development APK** for debugging. Keep the Android build target and configure signing credentials in Unity when required.
 4. Find the APK at `Builds/Android/spatial-toolkit.apk`. The build helper records its result in `Logs/AndroidBuildResult.json`.
 
+Tutorial controls: Each step lists the relevant actions for the active input. Circular pointers identify menu targets. Open **Controls > Tutorial** to replay the walkthrough. Use **Previous** or **Next** to move one step. Select **×** to jump to the welcome at the end, then **Finish** to return to the tools. Wristwatch Gesture starts disabled for the walkthrough. You can enable it in the Settings lesson. Entering a new tool lesson clears the live workspace, so save any measurements you want to keep before replaying.
+
 Desktop controls: left click places or selects, right drag moves an item, **Z** undoes, **B** toggles snapping, and the mouse wheel changes pointer reach. Click and release a dimension row to enter a value, or hold and drag left/right to adjust it.
 
-Controller controls: the selected hand's trigger places new measurements; either trigger selects UI or placed items, and grip drags. **A/X** undoes, **B/Y** toggles snapping, thumbstick up/down changes pointer reach, and left/right turns the live Fit preview or selected Fit box at a constant **30 degrees per second** without snapping. Before placement, only the selected main hand's stick rotates the preview. Pinch selects with either hand; hold a pinch on an item to drag, then release to drop. While holding a Fit box with one pinch, turn your wrist like a dial. A clockwise twist turns the box clockwise as viewed from above, in 15-degree steps. Grab the same box with both hands for continuous rotation without scaling. Releasing either hand continues the grab with the remaining hand. Reach controls are in Settings. The Left/Right selection also resets the menu to the other wrist.
+Controller controls: the selected hand's trigger places new measurements; either trigger selects UI or placed items, and grip drags. **A/X** undoes, **B/Y** toggles snapping, thumbstick up/down changes pointer reach, and left/right turns the live Fit preview or selected Fit box at a constant **30 degrees per second** without snapping. Before placement, only the selected main hand's stick rotates the preview. Pinch selects with either hand; hold a pinch on an item to drag, then release to drop. While holding a Fit box with one pinch, turn your wrist like a dial. A clockwise twist turns the box clockwise as viewed from above, in 15-degree steps. Grab the same box with both hands for continuous rotation without scaling. Releasing either hand continues the grab with the remaining hand. In Settings, use the Reach −/+ buttons for half-meter steps, select the center value to enter a distance, or hold and drag it sideways for fine adjustment. Changing handedness keeps a floating or pinned menu in place. With wrist attachment enabled, the menu follows the new off-hand.
 
 See [SETUP.txt](SETUP.txt) for MR configuration, emulator and device installation, controller-free operation, and command-line helpers. See [APP-NOTES.txt](APP-NOTES.txt) for implementation details and historical verification records; the changelog below describes subsequent changes to earlier behavior.
 
@@ -46,6 +49,29 @@ When another input mode is selected, pressing a trigger, grip, face button, menu
 ## Changelog
 
 All numbered builds recorded to date are listed newest first. Earlier changes and verification are reconstructed from the repository's implementation notes and build records. Verification counts describe checks recorded for each build.
+
+### 1.1.3 — Tutorial navigation and pointer reach
+
+- Changing handedness preserves the floating or pinned menu position. In Settings, Reach supports half-meter steps, fine dragging and keypad entry.
+- Previous clears the current selection so Fit Check and Hang placement lessons stay open. Measure Area runs more slowly and explains closing an area and moving a node. Quick edits points to Units, Undo and Snap in top-to-bottom order.
+- Fit Check placement explains thumbstick rotation for controllers. Level explains how to place the grid origin. Settings covers the wristwatch toggle, colors and reach. The final panel clarifies how to finish.
+- Unity completed the Android release build. Play Mode checks traversed all 23 pages and checked revised copy, Previous/Next navigation, Reach keypad entry, step changes and range validation. The user confirmed successful installation and startup on the Space Pro. Physical acceptance of the individual changes remains unverified.
+
+### 1.1.2 — Tutorial controls and tracking
+
+- Added input-specific control lists, larger illustrations, circular accent-colored pointers, and a square-unit readout when the animated area closes. Quick edits points to Units, Snap and Undo from the upper left. Fit Check explains continuous thumbstick rotation.
+- Eye gaze now smooths small direction changes and responds faster to larger shifts. The menu holds its orientation until the viewing angle changes by about 30°, then smoothly turns to face the user.
+- Built the Android release, verified the APK manifest, installed code 19 on the Space Pro, and confirmed the Unity activity resumed with a running process. Unity Play Mode checks passed for all 23 control lists, three Quick edits pointers and grid guidance. Physical assessment of gaze stability, menu comfort and callout legibility is pending. No emulator run was performed.
+
+### 1.1.1 — Interrupted tutorial patch
+
+- Android version code 18 was assigned. The computer crashed after Android player script compilation and before Unity packaged the release APK. This attempt failed.
+
+### 1.1.0 — Guided tutorial
+
+- Added a first-use walkthrough with 23 pages across 12 topics. Animated diagrams show placement and editing, and callouts point to live menu controls. Replay it from **Controls > Tutorial**.
+- Built the Android release APK successfully. Automated Unity Play Mode checks traversed all 23 pages and verified menu shortcuts, Previous, replay, skip, and Finish.
+- Installed on the connected Space Pro and verified version 1.1.0 (code 17), a running process, and the resumed Unity activity. Physical headset acceptance is pending. No emulator run was performed.
 
 ### 1.0.1 — PICO Unity XR SDK 6.2.0
 

@@ -111,7 +111,7 @@ Gaze is captured on pinch, so looking elsewhere cannot move a held item.
 With one hand, the menu sits beside the initial view in world space; it
 does not chase the head while aiming. Pin Menu fixes it in place.
 Undo, snapping, units, exact numeric entry, Save, Load and Hide menu remain
-menu actions. Reach +/- is in Settings. Rotate +/-15 degrees is directly
+menu actions. In Settings, use Reach +/- for half-meter steps. Select the center value for keypad entry, or hold and drag sideways for fine adjustments. Rotate +/-15 degrees is directly
 above Delete when a Fit box is selected. Tap a dimension row and release
 to open its keypad, or hold for 0.25 seconds and drag left/right for precise
 live adjustment. A complete drag is one undo step.

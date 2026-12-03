@@ -16,6 +16,8 @@ namespace SpatialToolkit
         float nextEyeStart;
         EyeTrackingData eyeData = new EyeTrackingData { eyeDatas = new PerEyeData[(int)PerEyeUsage.EyeCount] };
 #endif
+        Vector3 gazeDirection;
+        float lastGazeTime = -1;
         public bool ControllersActive
         {
             get
@@ -34,7 +36,26 @@ namespace SpatialToolkit
             bool eye = false;
             Ray gaze = new Ray(head.position, head.forward);
             if (mode != ToolkitInputMode.HandRay && mode != ToolkitInputMode.HeadPinch) eye = TryEye(origin, out gaze);
-            if (!eye) gaze = new Ray(head.position, head.forward);
+            if (eye)
+            {
+                float now = Time.unscaledTime;
+                float dt = now - lastGazeTime;
+                Vector3 direction = gaze.direction;
+                if (lastGazeTime >= 0 && dt < 0.15f)
+                {
+                    float angle = Vector3.Angle(gazeDirection, direction);
+                    float rate = Mathf.Lerp(9, 70, Mathf.InverseLerp(1, 7, angle));
+                    direction = Vector3.Slerp(gazeDirection, direction, 1 - Mathf.Exp(-rate * dt));
+                }
+                gazeDirection = direction;
+                lastGazeTime = now;
+                gaze.direction = direction;
+            }
+            else
+            {
+                lastGazeTime = -1;
+                gaze = new Ray(head.position, head.forward);
+            }
             if (mode == ToolkitInputMode.Dwell)
             {
                 if (!allowFallback) return result;

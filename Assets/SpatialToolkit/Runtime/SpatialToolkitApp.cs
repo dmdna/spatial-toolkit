@@ -95,6 +95,12 @@ namespace SpatialToolkit
             liveReadout = ToolkitVisuals.Label(pointerRoot.transform, Vector3.zero, "", Color.white);
             platform = gameObject.AddComponent<ToolkitPlatform>(); platform.Initialize(this);
             Message("Aim at a mapped surface to begin.", 3);
+            if (!PlayerPrefs.HasKey("ToolkitFirstLaunch"))
+            {
+                PlayerPrefs.SetInt("ToolkitFirstLaunch", 1);
+                PlayerPrefs.Save();
+                if (!File.Exists(PreferencesPath)) palette.StartTutorial();
+            }
         }
 
         void Update()
@@ -353,6 +359,7 @@ namespace SpatialToolkit
         {
             if (busy) return;
             EndStickRotation();
+            if (palette.TutorialCommand(command)) return;
             var parts = command.Split(':'); var key = parts[0];
             if (key == "block" || key == "dragmenu") return;
             if (key == "settings" || key == "about" || key == "main" || key == "minimize" || key == "expand") { CancelUndoHold(); CancelLoadHold(); palette.Navigate(key); return; }
@@ -371,7 +378,7 @@ namespace SpatialToolkit
                 case "colors": Preferences.colorOption = (Preferences.colorOption + direction + 3) % 3; ApplyColors(); break;
                 case "snap": Snapping = !Snapping; Message(Snapping ? "Snapping on." : "Snapping off."); break;
                 case "units": Preferences.imperial = !Preferences.imperial; RenderAll(); break;
-                case "hand": CancelGrab(); Preferences.leftHanded = !Preferences.leftHanded; input.Reset(); secondaryInput?.Reset(); palette.ResetWristPose(); break;
+                case "hand": CancelGrab(); Preferences.leftHanded = !Preferences.leftHanded; input.Reset(); secondaryInput?.Reset(); break;
                 case "input": Preferences.inputMode = (ToolkitInputMode)direction; input.Reset(); secondaryInput?.Reset(); CancelGrab(); break;
                 case "reach": reach = Mathf.Clamp(reach + direction * 0.5f, 0.2f, 12); break;
                 case "rotate": RotateSelection(direction * 15); break;
@@ -421,6 +428,7 @@ namespace SpatialToolkit
         {
             switch (key)
             {
+                case "reach": return reach;
                 case "width": return FurnitureDimensions.x;
                 case "height": return FurnitureDimensions.y;
                 case "depth": return FurnitureDimensions.z;
@@ -432,10 +440,11 @@ namespace SpatialToolkit
         }
         public bool SetDimension(string key, float meters)
         {
-            float min = key == "gap" || key == "inset" ? 0 : 0.05f;
-            float max = key == "gap" ? 1 : key == "inset" ? FrameDimensions.y : key.StartsWith("frame") ? 3 : key == "height" ? 5 : 10;
+            float min = key == "reach" ? 0.2f : key == "gap" || key == "inset" ? 0 : 0.05f;
+            float max = key == "reach" ? 12 : key == "gap" ? 1 : key == "inset" ? FrameDimensions.y : key.StartsWith("frame") ? 3 : key == "height" ? 5 : 10;
             if (float.IsNaN(meters) || float.IsInfinity(meters) || meters < min || meters > max)
             { Message("Enter a value between " + ToolkitGeometry.Distance(min, Preferences.imperial) + " and " + ToolkitGeometry.Distance(max, Preferences.imperial) + "."); return false; }
+            if (key == "reach") { reach = meters; return true; }
             if (Selection != null && (Selection.kind == ToolkitItemKind.Furniture || Selection.kind == ToolkitItemKind.Frames))
                 return EditSelectedDimension(key, meters);
             switch (key)
@@ -802,12 +811,15 @@ namespace SpatialToolkit
                 ClearAll(); undoHoldFired = true; palette.UndoHold(0, false);
             }
         }
-        public void ClearAll()
+        public void ClearAll() => ClearAll(false);
+        public void ClearAll(bool silent)
         {
             if (busy || grabbed) return;
             if (Session.items.Count > 0) Remember();
             platform.DetachRoom(); Session.anchorUuid = null; pendingGrab = null; Session.items.Clear(); activePath = selectedId = null; selectedNode = -1;
-            lastNodePress = -10; hasHangPreviewPose = hasLevelPreviewPose = hasFitPreviewPose = false; RenderAll(); palette.Rebuild(); Haptic();
+            lastNodePress = -10; hasHangPreviewPose = hasLevelPreviewPose = hasFitPreviewPose = false; RenderAll(); palette.Rebuild();
+            if (silent) return;
+            Haptic();
             Message("All nodes and measurements cleared. Undo brings them back.");
         }
         void ApplyColors()

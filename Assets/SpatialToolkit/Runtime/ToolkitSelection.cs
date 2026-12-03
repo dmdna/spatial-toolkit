@@ -18,7 +18,7 @@ namespace SpatialToolkit
         public float FrameInset => Selection?.kind == ToolkitItemKind.Frames ? Selection.inset : Preferences.inset;
         public int FrameCount => Selection?.kind == ToolkitItemKind.Frames ? Selection.count : Preferences.frameCount;
 
-        void ClearSelection(bool rebuild = true)
+        internal void ClearSelection(bool rebuild = true)
         {
             pendingGrab = null; selectedId = null; selectedNode = -1;
             RefreshSelectionFeedback();

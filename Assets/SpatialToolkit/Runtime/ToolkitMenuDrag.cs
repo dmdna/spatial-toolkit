@@ -15,10 +15,25 @@ namespace SpatialToolkit
         bool wasPinned;
         float wristLastSeen = -10;
         Vector3 lastWristUp;
+        bool turningToPlayer, hasFacing;
+        Quaternion FollowFacing(Vector3 direction)
+        {
+            var current = transform.rotation;
+            var desired = ToolkitVisuals.UprightRotation(direction, current);
+            float angle = Quaternion.Angle(current, desired);
+            if (!hasFacing || (turningToPlayer && angle < 0.25f))
+            {
+                hasFacing = true;
+                turningToPlayer = false;
+                return desired;
+            }
+            if (angle >= 30f) turningToPlayer = true;
+            return turningToPlayer ? Quaternion.Slerp(current, desired, 1 - Mathf.Exp(-7 * Time.unscaledDeltaTime)) : current;
+        }
         public void FacePlayer(Transform head)
         {
             if (head && !menuDragging)
-                transform.rotation = ToolkitVisuals.UprightRotation(transform.position - head.position, transform.rotation);
+                transform.rotation = FollowFacing(transform.position - head.position);
         }
 
         public void CancelMenuDrag()
@@ -63,14 +78,8 @@ namespace SpatialToolkit
                 // the cursor. This preserves the exact dot-to-panel attachment, including
                 // off-center grabs and changes in facing while moving the menu.
                 Vector3 cursor = input.Ray.GetPoint(menuDepth);
-                Quaternion rotation = ToolkitVisuals.UprightRotation(menuStartRotation * Vector3.forward, menuStartRotation);
-                Vector3 center = menuStartPosition + (cursor - menuGrabWorldStart);
-                for (int i = 0; i < 8 && head; i++)
-                {
-                    rotation = ToolkitVisuals.UprightRotation(center - head.position, rotation);
-                    center = cursor - rotation * Vector3.Scale(transform.lossyScale, menuGrabLocal);
-                }
-                transform.rotation = rotation;
+                Vector3 center = cursor - transform.TransformVector(menuGrabLocal);
+                if (head) transform.rotation = FollowFacing(center - head.position);
                 transform.position = cursor - transform.TransformVector(menuGrabLocal);
 
             }

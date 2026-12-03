@@ -88,7 +88,8 @@ namespace SpatialToolkit
                 outline.enabled = true; outline.effectColor = ToolkitVisuals.Mint; outline.effectDistance = new Vector2(2, -2);
             }
         }
-        void Build()
+        void Build() { BuildMenu(); BuildTutorial(); }
+        void BuildMenu()
         {
             if (!rounded) rounded = RoundedSprite();
             var panel = new GameObject("Wrist palette", typeof(RectTransform), typeof(Canvas), typeof(ToolkitOwned));
@@ -112,7 +113,7 @@ namespace SpatialToolkit
             }
             ToolkitVisuals.Text(panel.transform, new Vector2(450, 35), new Vector2(0, 350), "S P A T I A L   T O O L K I T", 22, ToolkitVisuals.Mint);
             ToolkitVisuals.Text(panel.transform, new Vector2(560, 50), new Vector2(0, 305), app.Selection != null ? "EDIT SELECTION" : app.InputSource, 24, Color.white);
-            if (settings || about)
+            if ((settings || about) && editing == null)
             {
                 BuildSettings(panel.transform);
                 status = ToolkitVisuals.Text(panel.transform, new Vector2(560, 65), new Vector2(0, -350), app.Status, 21, ToolkitVisuals.Mint);
@@ -227,20 +228,18 @@ namespace SpatialToolkit
             }
             ToolkitVisuals.Text(panel, new Vector2(540, 50), new Vector2(0, 220), "SETTINGS", 30, ToolkitVisuals.Mint);
             ToolkitVisuals.Text(panel, new Vector2(340, 60), new Vector2(-90, 115), "Wristwatch Gesture", 25, Color.white);
-            var toggle = Image(panel, new Vector2(110, 52), new Vector2(205, 115), app.Preferences.wristGestureDisabled ? ToolkitVisuals.Button : ToolkitVisuals.Mint);
+            var toggle = Image(panel, new Vector2(110, 52), new Vector2(205, 115), WristDisabled ? ToolkitVisuals.Button : ToolkitVisuals.Mint);
             if (!pill) pill = RoundedSprite(31);
             toggle.sprite = pill; toggle.pixelsPerUnitMultiplier = 32f / 26;
             AddHitTarget(toggle, "wrist", new Vector2(110, 52));
-            var knob = Image(toggle.transform, new Vector2(38, 38), new Vector2(app.Preferences.wristGestureDisabled ? -27 : 27, 0), app.Preferences.wristGestureDisabled ? Color.white : Color.black);
+            var knob = Image(toggle.transform, new Vector2(38, 38), new Vector2(WristDisabled ? -27 : 27, 0), WristDisabled ? Color.white : Color.black);
             knob.sprite = pill; knob.pixelsPerUnitMultiplier = 32f / 19;
-            ToolkitVisuals.Text(panel, new Vector2(540, 48), new Vector2(0, 55), app.Preferences.wristGestureDisabled ? "Off — menu floats in the room" : "On — raise your wrist to show the menu", 21, ToolkitVisuals.Lavender);
+            ToolkitVisuals.Text(panel, new Vector2(540, 48), new Vector2(0, 55), WristDisabled ? "Off — menu floats in the room" : "On — raise your wrist to show the menu", 21, ToolkitVisuals.Lavender);
             ToolkitVisuals.Text(panel, new Vector2(540, 50), new Vector2(0, -20), "Color Settings", 25, Color.white);
             Button(panel, new Vector2(-225, -85), new Vector2(70, 54), "<", "colors:-1");
             ToolkitVisuals.Text(panel, new Vector2(340, 54), new Vector2(0, -85), "Option " + (app.Preferences.colorOption + 1), 27, ToolkitVisuals.Mint);
             Button(panel, new Vector2(225, -85), new Vector2(70, 54), ">", "colors:1");
-            Button(panel, new Vector2(-190, -160), new Vector2(175, 48), "Reach -", "reach:-1");
-            reachReadout = ToolkitVisuals.Text(panel, new Vector2(175, 48), new Vector2(0, -160), ToolkitGeometry.Distance(app.Reach, app.Preferences.imperial, app.ReachAdjusting), app.Preferences.imperial ? 18 : 24, Color.white);
-            Button(panel, new Vector2(190, -160), new Vector2(175, 48), "Reach +", "reach:1");
+            reachReadout = Row("Reach", app.Reach, -160, "reach");
             Button(panel, new Vector2(0, -220), new Vector2(540, 48), "About", "about");
         }
         void AddHitTarget(Image image, string action, Vector2 size, float depth = 8)
@@ -275,15 +274,17 @@ namespace SpatialToolkit
                 app.HandsInput ? "Pinch selects. Hold a pinched item and move to drag.\nRelease to drop. Look elsewhere without losing the item." : "Trigger selects. Grip moves. A/X undo. B/Y snap.";
             ToolkitVisuals.Text(panel, new Vector2(550, 65), new Vector2(0, -15), help, 21, Color.white);
             Button(panel, new Vector2(0, -145), new Vector2(540, 48), pinned ? "Unpin menu" : "Pin menu", "pin");
+            Button(panel, new Vector2(0, -212), new Vector2(540, 48), "Tutorial", "tutorial");
             Button(panel, new Vector2(0, -280), new Vector2(555, 55), "Back to tools", "controls", ToolkitVisuals.Lavender);
         }
-        void Row(string label, float value, float y, string action)
+        Text Row(string label, float value, float y, string action)
         {
             Button(canvas.transform, new Vector2(-245, y), new Vector2(55, 48), "−", action + ":-1");
             var text = Button(canvas.transform, new Vector2(0, y), new Vector2(420, 48), label + "   " + ToolkitGeometry.Distance(value, app.Preferences.imperial, app.DimensionAdjusting), "edit:" + action);
             // The button's text rectangle has a four-unit inset of its own.
             ToolkitDimensionGrid.Configure(text, (app.Tool == ToolkitTool.Hang ? ToolkitDimensionGrid.HangMenuInset : ToolkitDimensionGrid.FitMenuInset) - 4);
             Button(canvas.transform, new Vector2(245, y), new Vector2(55, 48), "+", action + ":1");
+            return text;
         }
         public void RefreshDimension(string key, float value)
         {
@@ -357,30 +358,29 @@ namespace SpatialToolkit
         public void UpdatePose(ToolInput input, Transform head)
         {
             if (!canvas) return;
-            if (reachReadout) reachReadout.text = ToolkitGeometry.Distance(app.Reach, app.Preferences.imperial, app.ReachAdjusting);
+            if (reachReadout) reachReadout.text = "Reach   " + ToolkitGeometry.Distance(app.Reach, app.Preferences.imperial, app.ReachAdjusting || app.DimensionAdjusting);
             if (app.MenuHidden) { canvas.gameObject.SetActive(false); return; }
-            FacePlayer(head);
+            
             bool freshPose = inputSource == null;
             if (inputSource != input.Source) { inputSource = input.Source; Rebuild(); }
             if (input.PaletteTracked) { wristLastSeen = Time.unscaledTime; lastWristUp = input.PaletteUp; }
             bool wristGrace = AttachedToWrist && !input.PaletteTracked && Time.unscaledTime - wristLastSeen < 0.7f && !input.Dwell;
-            if (input.PinMenu && input.PaletteTracked && !app.Preferences.wristGestureDisabled) pinned = !pinned;
-            bool wrist = !pinned && !app.Preferences.wristGestureDisabled && !input.Dwell && (input.PaletteTracked || wristGrace);
+            if (input.PinMenu && input.PaletteTracked && !WristDisabled) pinned = !pinned;
+            bool wrist = !pinned && !WristDisabled && !input.Dwell && (input.PaletteTracked || wristGrace);
             AttachedToWrist = wrist;
             bool reveal = !wrist || controls || settings || about || Vector3.Dot(wristGrace ? lastWristUp : input.PaletteUp, Vector3.up) > 0.35f;
             canvas.gameObject.SetActive(reveal);
             canvas.transform.localScale = Vector3.one * (wrist ? 0.00048f : 0.0006f);
-            if (wristGrace) { if (status) status.text = app.Status; return; }
+            if (wristGrace) { FacePlayer(head); if (status) status.text = app.Status; return; }
             if (!pinned && head && !menuPending && !menuDragging)
             {
-                if (!wrist && fallbackPlaced && Vector3.Distance(transform.position, head.position) < 1.8f) { if (status) status.text = app.Status; return; }
+                if (!wrist && fallbackPlaced && Vector3.Distance(transform.position, head.position) < 1.8f) { FacePlayer(head); if (status) status.text = app.Status; return; }
                 Vector3 target = wrist ? input.PalettePosition + Vector3.up * 0.25f + (input.PalettePosition - head.position).normalized * 0.10f :
                     head.position + head.forward * 0.8f + head.right * (input.MenuOnly ? 0 : -0.32f);
                 transform.position = wrist && !freshPose ? Vector3.Lerp(transform.position, target, 1 - Mathf.Exp(-18 * Time.unscaledDeltaTime)) : target;
-                Vector3 facing = transform.position - head.position;
-                if (facing.sqrMagnitude > 0.01f) transform.rotation = ToolkitVisuals.UprightRotation(facing, transform.rotation);
                 fallbackPlaced = !wrist;
             }
+            FacePlayer(head);
             if (status) status.text = app.Status;
         }
         Sprite RoundedSprite(int radius = 12)
