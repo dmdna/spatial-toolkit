@@ -92,7 +92,7 @@ namespace SpatialToolkit
             var linked = GridPath(otherHoverId);
             if (linked != null) { otherHoverId = linked.id; otherHoverNode = 0; }
             // The off-hand pointer appears only on an interactive target, even in wrist mode.
-            if (interactionOffHand && !IsInteractable(state.Ray) && !grabbed && dimensionKey == null && !palette.Dragging)
+            if (interactionOffHand && !IsInteractable(state.Ray) && !grabbed && dimensionKey == null && !palette.Dragging && !palette.HoldingColorCircle)
             { pointer.gameObject.SetActive(false); reticle.gameObject.SetActive(false); }
             if (!visible) { RefreshSelectionFeedback(); return; }
             if (!menu)

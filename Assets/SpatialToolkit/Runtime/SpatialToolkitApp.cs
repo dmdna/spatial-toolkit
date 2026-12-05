@@ -46,6 +46,7 @@ namespace SpatialToolkit
         GameObject fitPreview, hangPreview;
         Vector3 hangPreviewFrame;
         int hangPreviewCount, hangPreviewOption;
+        bool hangPreviewImperial, hangPreviewAdjusting;
         float hangPreviewGap, hangPreviewInset;
         Vector3 hangPreviewPosition, hangPreviewNormal;
         bool hasHangPreviewPose, menuBlocked;
@@ -125,7 +126,7 @@ namespace SpatialToolkit
         {
             CancelDimensionDrag(); EndStickRotation(); twoHandGrab = false;
             if (grabbed) { Session = JsonUtility.FromJson<ToolkitSession>(beforeGrab); grabbed = null; RenderAll(); }
-            CancelUndoHold(); CancelLoadHold(); pendingGrab = null; if (palette) palette.CancelMenuDrag(); lastNodePress = -10;
+            CancelUndoHold(); CancelLoadHold(); pendingGrab = null; if (palette) { palette.CancelMenuDrag(); palette.ReleasePicker(); } lastNodePress = -10;
             if (resetDwell) dwell.Reset();
         }
 
@@ -165,9 +166,6 @@ namespace SpatialToolkit
             pointer.SetPosition(0, state.VisualOriginTracked ? state.VisualRayOrigin : state.Ray.origin); pointer.SetPosition(1, rayEnd);
             reticle.position = rayEnd;
             var color = !validSurface ? new Color(0.65f, 0.7f, 0.76f) : ToolColor();
-            if (state.Gaze || state.Dwell) color.a = 0.6f;
-            reticle.GetComponent<Renderer>().sharedMaterial.color = color;
-            pointer.sharedMaterial.color = new Color(color.r, color.g, color.b, 0.65f);
             if (state.TriggerDown || state.GripDown || state.Undo) EndStickRotation();
             if (state.Undo) UndoAction();
             if (state.ToggleSnap) Dispatch("snap");
@@ -176,8 +174,12 @@ namespace SpatialToolkit
             palette.Highlight(menuHit && action.Action != "block" && action.Action != "expand" ? action : null, state.Dwell ? dwell.Progress : 0);
             UpdateUndoHold(menuHit ? action : null);
             UpdateLoadHold(menuHit ? action : null);
-            bool numericConsumed = HandleDimensionDrag(menuHit ? action : null, menuPoint);
-            bool menuDragConsumed = !busy && palette.HandleMenuDrag(state, menuHit ? action : null, menuPoint, ViewCamera.transform);
+            bool numericConsumed = !busy && palette.PickColor(action, menuPoint, state) || HandleDimensionDrag(menuHit ? action : null, menuPoint);
+            if (palette.HoldingColorCircle) color = palette.PickedColor;
+            if (state.Gaze || state.Dwell) color.a = 0.6f;
+            reticle.GetComponent<Renderer>().sharedMaterial.color = color;
+            pointer.sharedMaterial.color = ToolkitVisuals.WithAlpha(color, 0.65f);
+            bool menuDragConsumed = !numericConsumed && !busy && palette.HandleMenuDrag(state, menuHit ? action : null, menuPoint, ViewCamera.transform);
             if (palette.Dragging)
             {
                 pointer.SetPosition(1, palette.DragPoint); reticle.position = palette.DragPoint;
@@ -230,7 +232,7 @@ namespace SpatialToolkit
                 }
             }
             UpdatePendingGrab(menuHit || menuDragConsumed);
-            if (!state.Gesture && state.GripDown && !menuDragConsumed && !menuHit && !busy && platform.IsLocalized) BeginGrab();
+            if (!state.Gesture && state.GripDown && !numericConsumed && !menuDragConsumed && !menuHit && !busy && platform.IsLocalized) BeginGrab();
             if (grabbed && !twoHandGrab && menuHit && state.GripUp) { CancelGrab(); Message("Move cancelled over the menu."); }
             if (grabbed && UpdateTwoHandGrab(menuHit)) { }
             else if (grabbed && !menuHit) UpdateGrab();
@@ -363,6 +365,7 @@ namespace SpatialToolkit
             var parts = command.Split(':'); var key = parts[0];
             if (key == "block" || key == "dragmenu") return;
             if (key == "settings" || key == "about" || key == "main" || key == "minimize" || key == "expand") { CancelUndoHold(); CancelLoadHold(); palette.Navigate(key); return; }
+            if (key == "prop") { palette.PropertyCommand(parts[1]); return; }
             if (key == "num") { palette.NumericKey(parts[1]); return; }
             if (key == "edit") { palette.BeginNumeric(parts[1], GetDimension(parts[1])); return; }
             if (key == "controls") { palette.ToggleControls(); return; }
@@ -475,7 +478,7 @@ namespace SpatialToolkit
         {
             activePath = null; lastNodePress = -10; palette.Rebuild(); Message("Path finished. Select a surface to start a new measurement.");
         }
-        void Remember()
+        internal void Remember()
         {
             if (dimensionKey != null) return;
             undo.Add(JsonUtility.ToJson(Session)); if (undo.Count > 50) undo.RemoveAt(0);
@@ -598,7 +601,7 @@ namespace SpatialToolkit
                     foreach (var renderer in root.GetComponentsInChildren<Renderer>())
                     {
                         if (renderer.GetComponent<ToolkitLineOutline>()) continue;
-                        Color color = blocked ? ToolkitVisuals.Coral : ToolkitVisuals.Lavender;
+                        Color color = blocked ? ToolkitVisuals.Coral : item.Tint;
                         if (!(renderer is LineRenderer)) color.a = 0.12f;
                         renderer.sharedMaterial.color = color;
                     }
@@ -644,7 +647,7 @@ namespace SpatialToolkit
             if (platform && platform.IsLocalized) RoomRoot.gameObject.SetActive(true);
             foreach (var item in Session.items) RenderItem(item);
         }
-        void RenderItem(ToolkitItemData item, bool blocked = false)
+        internal void RenderItem(ToolkitItemData item, bool blocked = false)
         {
             selectionVisuals.RemoveAll(v => !v || v.ItemId == item.id);
             if (visuals.TryGetValue(item.id, out var previous)) { previous.SetActive(false); Destroy(previous); }
@@ -672,7 +675,7 @@ namespace SpatialToolkit
             }
             else if (item.kind == ToolkitItemKind.Furniture)
             {
-                Color color = blocked ? ToolkitVisuals.Coral : ToolkitVisuals.Lavender;
+                Color color = blocked ? ToolkitVisuals.Coral : item.Tint;
                 var body = GameObject.CreatePrimitive(PrimitiveType.Cube); body.transform.SetParent(root.transform, false);
                 body.transform.localScale = item.dimensions; Destroy(body.GetComponent<Collider>());
                 body.GetComponent<Renderer>().sharedMaterial = ToolkitVisuals.Material(new Color(color.r, color.g, color.b, 0.12f));
@@ -681,12 +684,12 @@ namespace SpatialToolkit
                 root.AddComponent<Rigidbody>().isKinematic = true; root.AddComponent<ToolkitFurniture>();
                 root.AddComponent<ToolkitHandle>().ItemId = item.id;
                 var dimensionsLabel = ToolkitVisuals.Label(root.transform, Vector3.up * (item.dimensions.y * 0.5f + 0.08f),
-                    FitDimensions(item.dimensions, DimensionAdjusting), color);
+                    FitDimensions(item.dimensions, DimensionAdjusting, item.Title), color);
                 ToolkitDimensionGrid.Configure(dimensionsLabel, ToolkitDimensionGrid.WorldInset);
             }
             else if (item.kind == ToolkitItemKind.Frames)
             {
-                DrawFrames(root.transform, item.count, item.dimensions, item.gap, item.inset);
+                DrawFrames(root.transform, item.count, item.dimensions, item.gap, item.inset, item.Title, item.Tint);
                 var size = new Vector3(item.count * item.dimensions.x + (item.count - 1) * item.gap, item.dimensions.y, 0.018f);
                 root.AddComponent<BoxCollider>().size = size; root.AddComponent<ToolkitHandle>().ItemId = item.id;
             }
@@ -757,17 +760,27 @@ namespace SpatialToolkit
             }
         }
 
-        void DrawFrames(Transform parent, int count, Vector3 dimensions, float gap, float inset)
+        void DrawFrames(Transform parent, int count, Vector3 dimensions, float gap, float inset, string title, Color color)
         {
+                string Distance(float value) => ToolkitGeometry.Distance(value, Preferences.imperial, DimensionAdjusting);
+                var readout = ToolkitVisuals.Label(parent, Vector3.up * (dimensions.y * 0.5f + 0.005f),
+                    title + "\nW " + Distance(dimensions.x) + "\nH " + Distance(dimensions.y) +
+                    "\nGap " + Distance(gap) + "\nInset " + Distance(inset), color);
+                readout.rectTransform.pivot = new Vector2(0.5f, 0);
+                readout.alignment = TextAnchor.LowerCenter;
+                ToolkitDimensionGrid.Configure(readout, ToolkitDimensionGrid.WorldInset);
                 var nails = ToolkitGeometry.NailPositions(count, dimensions.x, dimensions.y, gap, inset);
                 for (int i = 0; i < nails.Length; i++)
                 {
                     float x = nails[i].x, w = dimensions.x * 0.5f, h = dimensions.y * 0.5f;
-                    ToolkitVisuals.Line(parent, new[] { new Vector3(x-w,-h,0), new Vector3(x-w,h,0), new Vector3(x+w,h,0), new Vector3(x+w,-h,0) }, ToolkitVisuals.Coral, 0.002f, true);
+                    ToolkitVisuals.Line(parent, new[] { new Vector3(x-w,-h,0), new Vector3(x-w,h,0), new Vector3(x+w,h,0), new Vector3(x+w,-h,0) }, color, 0.002f, true);
                     var nail = new Vector3(x, nails[i].y, 0.004f);
                     ToolkitVisuals.Line(parent, new[] { nail - Vector3.right * 0.012f, nail + Vector3.right * 0.012f }, Color.white);
                     ToolkitVisuals.Line(parent, new[] { nail - Vector3.up * 0.012f, nail + Vector3.up * 0.012f }, Color.white);
-                    ToolkitVisuals.Label(parent, nail + Vector3.up * 0.045f, "Nail " + (i + 1), ToolkitVisuals.Coral, 20);
+                    var nailLabel = ToolkitVisuals.Label(parent, new Vector3(x, Mathf.Min(nail.y + 0.06f, h - 0.003f), nail.z),
+                        "Nail " + (i + 1), color, 20);
+                    nailLabel.rectTransform.pivot = new Vector2(0.5f, 1);
+                    nailLabel.alignment = TextAnchor.UpperCenter;
                 }
         }
         void UpdateHangPreview()
@@ -776,12 +789,14 @@ namespace SpatialToolkit
             { hangPreviewPosition = target; hangPreviewNormal = targetNormal; hasHangPreviewPose = true; }
             bool visible = Selection == null && Tool == ToolkitTool.Hang && !grabbed && hasHangPreviewPose && (menuBlocked || validSurface && Mathf.Abs(targetNormal.y) <= 0.3f);
             bool changed = hangPreviewFrame != Preferences.frame || hangPreviewCount != Preferences.frameCount ||
-                hangPreviewGap != Preferences.gap || hangPreviewInset != Preferences.inset || hangPreviewOption != Preferences.colorOption;
+                hangPreviewGap != Preferences.gap || hangPreviewInset != Preferences.inset || hangPreviewOption != Preferences.colorOption ||
+                hangPreviewImperial != Preferences.imperial || hangPreviewAdjusting != DimensionAdjusting;
             if (visible && (!hangPreview || changed))
             {
                 if (hangPreview) { hangPreview.SetActive(false); Destroy(hangPreview); }
                 hangPreview = new GameObject("Hang layout preview", typeof(ToolkitOwned), typeof(ToolkitMaterialCleanup));
-                DrawFrames(hangPreview.transform, Preferences.frameCount, Preferences.frame, Preferences.gap, Preferences.inset);
+                DrawFrames(hangPreview.transform, Preferences.frameCount, Preferences.frame, Preferences.gap, Preferences.inset, "HANG", ToolkitVisuals.Coral);
+                hangPreviewImperial = Preferences.imperial; hangPreviewAdjusting = DimensionAdjusting;
                 hangPreviewFrame = Preferences.frame; hangPreviewCount = Preferences.frameCount;
                 hangPreviewGap = Preferences.gap; hangPreviewInset = Preferences.inset; hangPreviewOption = Preferences.colorOption;
             }

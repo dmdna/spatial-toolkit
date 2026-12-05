@@ -4,7 +4,7 @@
 
 Spatial Toolkit is a mixed reality workbench for measuring and planning changes to a physical room. It overlays measurement paths, furniture-sized boxes, picture layouts, and level guides on PICO video passthrough, using the scanned room mesh for surface placement and collision checks.
 
-The app targets **PICO OS 6 / Project Swan** through Unity's native PICO XR runtime on Android. The current build is **1.1.3 (Android version code 20)**, built with **PICO Unity XR SDK 6.2.0**. It is developed with **Unity 6000.3.11f1**. The project uses `picoxr` mode; Spatial Adapter is also installed, but this app runs in PICO XR mode.
+The app targets **PICO OS 6 / Project Swan** through Unity's native PICO XR runtime on Android. The current build is **1.1.6 (Android version code 23)**, built with **PICO Unity XR SDK 6.2.0**. It is developed with **Unity 6000.3.11f1**. The project uses `picoxr` mode; Spatial Adapter is also installed, but this app runs in PICO XR mode.
 
 Created by **Diego Medina Molina and the PICO Vibe Lab**.
 
@@ -17,13 +17,13 @@ Created by **Diego Medina Molina and the PICO Vibe Lab**.
 - **Level & Plumb:** Automatically preview and place a wall grid or horizontal grid according to the pointed surface, with connected paths and angle readouts. Horizontal grids start aligned to a nearby scanned vertical face when available, support stepped wrist rotation and continuous two-hand rotation, and include a 1.2 m center plumb line plus two vertical half-grids. The half-grids fade smoothly when viewed edge-on and remain more transparent than the floor grid. Wall grids retain their gravity alignment. Controller orientation or approximate finger alignment supplies the live level reference; the app does not automatically recognize physical object edges.
 - **Flexible input:** Use controllers, native hand rays, eye gaze with pinch, head aim with pinch, or hands-free dwell. The selected hand places new measurements; both hands can operate menus and select or drag placed items. The off-hand pointer appears over interactable targets, including in wrist mode. Two hands rotate a Fit box smoothly without scaling it; single-hand wrist twists rotate in 15-degree steps. Eye input depends on supported hardware, calibration, and permission. Gaze dots use 0.6 alpha to keep covered text readable.
 - **Wrist and floating menus:** Reveal the wrist palette with a wristwatch gesture, pin it in space, or minimize it to a compact bar. Floating panels can be dragged from their header or compact background and stay upright facing the user.
-- **Selection and editing:** Select placed items to edit their values, drag nodes and objects, delete individual items, or start new paths from existing nodes. Tap and release a dimension row for the keypad, or hold for 0.25 seconds and drag horizontally for millimeter adjustments with live previews. One complete drag is one undo step. Fit rotation buttons appear above Delete in the selected box's editing panel, with equal spacing between editing rows.
+- **Selection and editing:** Select placed items to edit their values, drag nodes and objects, delete individual items, or start new paths from existing nodes. Tap and release a dimension row for the keypad, or hold for 0.25 seconds and drag horizontally for millimeter adjustments with live previews. One complete drag is one undo step. Select a Fit Check box or Hang layout and choose **Edit** to change its readout name or color. Choose a furniture preset for Fit Check, a wall-object preset for Hang, or enter a custom name. Drag the hue–saturation square or brightness slider, or tap RGB to enter six hexadecimal digits. Moving outside a held control freezes the value. Re-entering that control resumes adjustment until release. While holding the color circle, the active pointer dot and its visible ray preview the selected color. Back returns to the tool. Save room includes the edited properties.
 - **Undo and workspace controls:** Undo up to 50 actions. Hold Undo to clear the live workspace, or hold Load room to delete the saved room and its anchors. Clearing the workspace is undoable and preserves the saved room.
 - **Room persistence:** Save room geometry locally with a PICO spatial anchor and restore it after relocalization. Tracking loss hides anchored overlays and blocks placement; a failed load preserves the current workspace. Saved room geometry uses no cloud service or account.
 - **Visual preferences:** Choose from three presets, including a high-contrast option, and retain input, handedness, units, and wrist-gesture preferences between sessions.
 - **App identity:** The headset launcher displays **Spatial Toolkit**, with a minimalist ruler-and-bubble-level icon in Color 1's mint, lavender, and dark navy. The source artwork is `Assets/SpatialToolkit/Art/SpatialToolkitIcon.png`; its built-in image-generation prompt is saved alongside it in `IconGeneration.txt`.
 - **Steady readouts:** Measurements, areas, Fit/Hang dimensions, Level angles, and reach always use three decimal places, equal-width digit cells, and reserved integer columns, including after release. Imperial lengths consistently use whole feet and inches rounded to three decimals. Fit dimensions use separate Width/Height/Depth lines in the world, including on the placement preview.
-- **Dimension grids:** Fit and Hang menu dimensions use left-aligned labels, fixed feet and final-unit columns, and matching outside margins. The final unit column is shared by inches and meters; the inches field reserves two whole digits and three decimals. Fit box and placement-preview labels use the same grid. Hang's world guides retain their existing nail labels.
+- **Dimension grids:** Fit and Hang menu dimensions use left-aligned labels, fixed feet and final-unit columns, and matching outside margins. The final unit column is shared by inches and meters; the inches field reserves two whole digits and three decimals. Fit box and placement-preview labels use the same grid. Hang previews and placed layouts display frame width, height, gap and hanger inset in the same grid alongside their nail labels.
 - **Hide menu:** Hide the menu and pointers before using the headset's capture feature. Release and select again to restore the menu without placing an item; dwell users get automatic restoration after eight seconds. In-app snapshots were removed because this build has no PICO Platform app ID and no verified supported alternative for triggering the native passthrough capture. No snapshot timer is exposed.
 - **Editor preview:** Try the tools in an explicitly simulated room in Unity Play Mode. This room is excluded from headset runtime.
 
@@ -49,6 +49,29 @@ When another input mode is selected, pressing a trigger, grip, face button, menu
 ## Changelog
 
 All numbered builds recorded to date are listed newest first. Earlier changes and verification are reconstructed from the repository's implementation notes and build records. Verification counts describe checks recorded for each build.
+
+### 1.1.6 — Tutorial fades and live pointer color
+
+- All nine tutorial animations open on a visible first frame and begin immediately. Each holds its final pose through a half-second fade-out, resets invisibly, and fades its stationary opening pose back in over half a second before replaying.
+- Holding the hue–saturation circle previews its color on the active interaction dot and any visible ray. The normal pointer color returns on release. Measure placement instructions and actions now align with their node-selection counterparts.
+- Unity Play Mode checks sampled all nine animations at opening, fade-out, reset, fade-in and replay. Separate checks covered circle-only color preview state, holding outside, release, brightness exclusion and Measure row positions.
+- The Android release build succeeded with existing SDK warnings. The APK and installed PICO Space Pro package reported 1.1.6 (code 23). The headset accepted an in-place update and cold-launched the app. Physical visual and interaction acceptance remains pending.
+
+### 1.1.5 — Picker drag, Hang labels and tutorial loop
+
+- The welcome illustration repeats every 7.55 seconds. Hang anchors the bottom of its dimension readout 5 mm above the frame tops and keeps nail labels below the top edges.
+- Hang offers Picture Frame, Painting, TV, Mirror, Poster, Tapestry and Decor after HANG and Custom Name. Fit Check retains its furniture list.
+- The larger color marker switches between near-white and near-black outlines. The square and brightness slider have square highlights and retain the original drag target through pointer exit and re-entry.
+- Settings uses the same 39-unit edge gap between the color controls, Reach, About and Back.
+- Unity Play Mode checks verified the welcome animation cycle, Hang anchor and names, marker size and contrast, square highlights, both controls’ drag exit, re-entry and release behavior, and Settings spacing.
+- The Android release build succeeded with existing SDK warnings. The APK and installed package reported 1.1.5 (code 22). The connected PICO B3110 accepted an in-place installation and cold-launched the app. Physical visual and interaction acceptance remains pending.
+
+### 1.1.4 — Tool tabs and measurement properties
+
+- Four square illustrated tabs, more room for Hang actions, accent-colored Delete buttons, and increased spacing between About and Back.
+- Fit Check and Hang support per-item names and colors. Hang adds a world-space dimension readout to both the preview and the placed layout.
+
+- Verified Android runtime script compilation and Unity Play Mode checks for both object types, including tab dimensions, action-button spacing, preset and custom names, canceled edits, hexadecimal and picker input, world readouts, and a room JSON round trip. Unity completed the Android release build. The APK manifest and installed headset package both reported 1.1.4 (code 21). An in-place update from 1.1.3 succeeded on the connected PICO B3110, Android reported a successful cold launch, and the Unity process was running afterward. Physical acceptance of the new controls remains pending.
 
 ### 1.1.3 — Tutorial navigation and pointer reach
 

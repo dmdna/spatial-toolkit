@@ -18,6 +18,7 @@ namespace SpatialToolkit
             visual.TargetId = linked?.id ?? item.id; visual.TargetNode = linked != null ? 0 : handle.Node;
             Vector3 bounds = item.kind == ToolkitItemKind.Furniture ? item.dimensions : item.kind == ToolkitItemKind.Frames ?
                 new Vector3(item.count * item.dimensions.x + (item.count - 1) * item.gap, item.dimensions.y, 0.018f) : new Vector3(1.2f, 1.2f, 0.015f);
+            visual.KeepItemColor = !string.IsNullOrEmpty(item.colorHex);
             visual.Initialize(bounds, handle.Node >= 0);
             selectionVisuals.Add(visual); ApplySelectionVisual(visual);
         }
@@ -53,6 +54,7 @@ namespace SpatialToolkit
         Color[] labelColors;
         GameObject outline;
         Renderer[] outlineRenderers;
+        public bool KeepItemColor;
         bool wasSelected;
         public bool Selected { get; private set; }
         public bool Hovered { get; private set; }
@@ -93,7 +95,7 @@ namespace SpatialToolkit
             if (selected || hovered)
                 foreach (var renderer in outlineRenderers)
                     if (renderer && !renderer.GetComponent<ToolkitLineOutline>()) renderer.sharedMaterial.color = ToolkitVisuals.Selection;
-            if (selected || wasSelected)
+            if (!KeepItemColor && (selected || wasSelected))
             {
                 for (int i = 0; i < renderers.Length; i++) if (renderers[i])
                 {

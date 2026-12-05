@@ -5,7 +5,7 @@ namespace SpatialToolkit
 {
     public sealed partial class SpatialToolkitApp
     {
-        string FitDimensions(Vector3 dimensions, bool live) => "FIT CHECK\n" +
+        string FitDimensions(Vector3 dimensions, bool live, string title = "FIT CHECK") => title + "\n" +
             "W " + ToolkitGeometry.Distance(dimensions.x, Preferences.imperial, live) + "\n" +
             "H " + ToolkitGeometry.Distance(dimensions.y, Preferences.imperial, live) + "\n" +
             "D " + ToolkitGeometry.Distance(dimensions.z, Preferences.imperial, live);

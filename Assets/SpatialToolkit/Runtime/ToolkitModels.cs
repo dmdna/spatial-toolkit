@@ -17,6 +17,11 @@ namespace SpatialToolkit
         public Vector3 dimensions;
         public List<Vector3> points = new List<Vector3>();
         public bool closed;
+        public string displayName, customName, colorHex;
+        public string DefaultName => kind == ToolkitItemKind.Frames ? "HANG" : "FIT CHECK";
+        public string Title => string.IsNullOrEmpty(displayName) ? DefaultName : displayName;
+        public Color Tint => ColorUtility.TryParseHtmlString("#" + colorHex, out var tint) ? tint :
+            kind == ToolkitItemKind.Frames ? ToolkitVisuals.Coral : ToolkitVisuals.Lavender;
         // Angle paths own one gravity grid. Missing links in older saves are inferred on load.
         public string gridId;
         public bool horizontalLevel;

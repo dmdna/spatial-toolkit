@@ -8,7 +8,7 @@ namespace SpatialToolkit
     {
         int lesson;
         bool imperial;
-        float start, t, opacity;
+        float start, t, opacity, sceneAlpha;
         VertexHelper mesh;
         Text readout, gap;
         static readonly Color Mint = new Color(.49f,.94f,.72f), Purple = new Color(.77f,.62f,.97f);
@@ -43,7 +43,7 @@ namespace SpatialToolkit
         static Vector2 P(float x,float y) => new Vector2(x,y);
         void Quad(Vector2 a,Vector2 b,Vector2 c,Vector2 d,Color color)
         {
-            color.a *= opacity;
+            color.a *= opacity * sceneAlpha;
             int i=mesh.currentVertCount;
             mesh.AddVert(a,color,Vector2.zero); mesh.AddVert(b,color,Vector2.zero);
             mesh.AddVert(c,color,Vector2.zero); mesh.AddVert(d,color,Vector2.zero);
@@ -69,18 +69,24 @@ namespace SpatialToolkit
         }
         void Caption(Text label,Vector2 pos,string value,Color color)
         {
-            color.a *= opacity;
+            color.a *= opacity * sceneAlpha;
             var frame = new LabelFrame { position = pos, value = value, tint = color };
             if (label == readout) lengthFrame = frame; else gapFrame = frame;
         }
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             mesh=vh; vh.Clear(); if(!readout) return;
-            t=Mathf.Max(0,Time.unscaledTime-start); opacity=1;
-            if(lesson==0) { Welcome(); return; }
-            float duration=lesson==11 || lesson==14 ? 7 : 5;
-            if (lesson == 7) t /= 1.18f;
-            t%=duration+.55f; opacity=1-Phase(duration,duration+.5f);
+            const float fade = 0.5f, invisible = 0.05f;
+            float speedScale = lesson == 7 ? 1.18f : 1f;
+            float duration = (lesson == 0 ? 7.55f : lesson == 11 || lesson == 14 ? 7f : 5f) * speedScale;
+            float clock = Mathf.Repeat(Mathf.Max(0, Time.unscaledTime - start), duration + 2 * fade + invisible);
+            float transition = clock - duration;
+            bool resetting = transition >= fade;
+            t = resetting ? 0 : Mathf.Min(clock, duration) / speedScale;
+            sceneAlpha = resetting ? Mathf.SmoothStep(0, 1, (transition - fade - invisible) / fade)
+                : 1 - Mathf.SmoothStep(0, 1, transition / fade);
+            opacity = 1;
+            if (lesson == 0) { Welcome(); return; }
             if(lesson==6 || lesson==7) Path();
             else if(lesson==16 || lesson==17) Level();
             else Placement();
